@@ -1,7 +1,6 @@
 package dev.kzdtn.booster;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
 
 /**
  * KZ's adaptive controller: conservative, hysteresis-based and client-only.
@@ -36,11 +35,6 @@ public final class BoosterEngine {
 
         client.options.renderDistance().set(distance);
         client.options.entityDistanceScaling().set(entityScale);
-        if (BoosterConfig.profile == BoosterConfig.Profile.EXTREME
-                && BoosterConfig.minimalParticlesInExtreme) {
-            client.options.particles().set(ParticleStatus.MINIMAL);
-        }
-
         lowSamples = 0;
         highSamples = 0;
         pressureSamples = 0;
