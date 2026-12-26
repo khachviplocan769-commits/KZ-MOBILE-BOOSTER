@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "kz_mobile_booster",
+  "version": "${version}",
+  "name": "KZ Mobile Booster",
+  "description": "Client-side performance profiles for Minecraft Java 1.21.11 on mobile devices.",
+  "authors": ["KZ Team"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.kzdtn.booster.KZMobileBooster"] },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
