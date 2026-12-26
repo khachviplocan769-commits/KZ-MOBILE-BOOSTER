@@ -35,6 +35,7 @@ public final class BoosterEngine {
 
         client.options.renderDistance().set(distance);
         client.options.entityDistanceScaling().set(entityScale);
+        SceneWorkloadController.resetBaseline(client);
         lowSamples = 0;
         highSamples = 0;
         pressureSamples = 0;
