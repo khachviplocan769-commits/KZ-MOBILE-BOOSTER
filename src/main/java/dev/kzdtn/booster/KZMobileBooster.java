@@ -56,6 +56,7 @@ public final class KZMobileBooster implements ClientModInitializer {
             if (client.player != null && BoosterEngine.needsApply()) {
                 BoosterEngine.apply(client, false);
             }
+            SceneWorkloadController.tick(client);
         });
     }
 
