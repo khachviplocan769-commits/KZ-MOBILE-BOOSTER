@@ -16,6 +16,7 @@ public final class KZMobileBooster implements ClientModInitializer {
             Identifier.fromNamespaceAndPath(MOD_ID, "controls"));
     private static KeyMapping cycleProfileKey;
     private static KeyMapping toggleAdaptiveKey;
+    private static KeyMapping diagnosticsKey;
     private int ticks;
 
     @Override
@@ -27,6 +28,9 @@ public final class KZMobileBooster implements ClientModInitializer {
         toggleAdaptiveKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.kz_mobile_booster.toggle_adaptive", InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_F7, CATEGORY));
+        diagnosticsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.kz_mobile_booster.diagnostics", InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_F6, CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (cycleProfileKey.consumeClick()) {
@@ -38,6 +42,13 @@ public final class KZMobileBooster implements ClientModInitializer {
                 BoosterConfig.save();
                 notifyPlayer(client, "Adaptive mode: " + (BoosterConfig.adaptive ? "ON" : "OFF"));
             }
+            while (diagnosticsKey.consumeClick()) {
+                DeviceTelemetry.Snapshot snapshot = BoosterEngine.latestTelemetry();
+                notifyPlayer(client, snapshot == null
+                        ? "Telemetry is warming up. Wait a few seconds."
+                        : snapshot.summary());
+            }
+
             if (++ticks >= 100) {
                 ticks = 0;
                 BoosterEngine.tickAdaptive(client);
