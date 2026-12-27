@@ -14,7 +14,6 @@ public final class SceneWorkloadController {
     private static String sceneSummary = "Scene: waiting for world";
     private static int lastEntityCount;
     private static int lastDroppedItemCount;
-    private static int lastDistancePenalty;
     private static double lastEntityPenalty;
 
     private SceneWorkloadController() {}
@@ -33,7 +32,7 @@ public final class SceneWorkloadController {
                 + "/" + BoosterEngine.targetRenderDistance()
                 + " | ED " + String.format(java.util.Locale.ROOT, "%.2f",
                     client.options.entityDistanceScaling().get())
-                + " | Cap -" + lastDistancePenalty + "/-"
+                + " | Scene entity cap -"
                 + String.format(java.util.Locale.ROOT, "%.2f", lastEntityPenalty);
     }
 
@@ -68,7 +67,6 @@ public final class SceneWorkloadController {
         boolean crowdedScene = entityCount >= 80;
         boolean combatScene = targetingLivingEntity && entityCount >= 12;
 
-        int distancePenalty = 0;
         double entityPenalty = 0.0;
 
         if (inventoryOrMenu) {
@@ -81,11 +79,9 @@ public final class SceneWorkloadController {
             distancePenalty = Math.max(distancePenalty, 2);
             entityPenalty = Math.max(entityPenalty, 0.10);
         }
-        if (lookingAtGround) distancePenalty = Math.max(distancePenalty, 1);
 
         lastEntityCount = entityCount;
         lastDroppedItemCount = droppedItemCount;
-        lastDistancePenalty = distancePenalty;
         lastEntityPenalty = entityPenalty;
         sceneSummary = "Scene: "
                 + (inventoryOrMenu ? "GUI " : "")
@@ -95,16 +91,10 @@ public final class SceneWorkloadController {
                 + (lookingAtGround ? "GROUND" : "");
         if (sceneSummary.equals("Scene: ")) sceneSummary = "Scene: NORMAL";
 
-        int targetDistance = Math.max(2, BoosterEngine.targetRenderDistance() - distancePenalty);
+        // Render Distance belongs to the player. Scene optimization must never
+        // rewrite it: doing so causes range changes and repeated chunk reloads.
         double targetEntityScale = Math.max(0.20,
                 BoosterEngine.targetEntityScale() - entityPenalty);
-
-        int currentDistance = client.options.renderDistance().get();
-        if (currentDistance > targetDistance) {
-            client.options.renderDistance().set(targetDistance);
-        } else if (currentDistance < targetDistance) {
-            client.options.renderDistance().set(Math.min(targetDistance, currentDistance + 1));
-        }
 
         double currentEntityScale = client.options.entityDistanceScaling().get();
         if (currentEntityScale > targetEntityScale) {
