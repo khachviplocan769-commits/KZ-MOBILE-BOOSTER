@@ -44,9 +44,10 @@ public final class KZMobileBooster implements ClientModInitializer {
             }
             while (diagnosticsKey.consumeClick()) {
                 DeviceTelemetry.Snapshot snapshot = BoosterEngine.latestTelemetry();
-                notifyPlayer(client, snapshot == null
-                        ? "Telemetry is warming up. Wait a few seconds."
-                        : snapshot.summary());
+                String telemetry = snapshot == null
+                        ? "Telemetry warming up"
+                        : snapshot.summary();
+                notifyPlayer(client, telemetry + " | " + SceneWorkloadController.diagnostics(client));
             }
 
             if (++ticks >= 100) {
