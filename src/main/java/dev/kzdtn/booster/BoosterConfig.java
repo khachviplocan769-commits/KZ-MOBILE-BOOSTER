@@ -24,6 +24,7 @@ public final class BoosterConfig {
     public static double extremeEntityDistance = 0.40;
     public static double adaptiveMinEntityDistance = 0.25;
     public static boolean minimalParticlesInExtreme = true;
+    public static boolean smartDroppedItemCulling = true;
 
     private BoosterConfig() {}
 
@@ -51,6 +52,8 @@ public final class BoosterConfig {
             adaptiveMinEntityDistance = clamp(parseDouble(p, "adaptiveMinEntityDistance", .25), .10, .75);
             minimalParticlesInExtreme = Boolean.parseBoolean(
                     p.getProperty("minimalParticlesInExtreme", "true"));
+            smartDroppedItemCulling = Boolean.parseBoolean(
+                    p.getProperty("smartDroppedItemCulling", "true"));
         } catch (IOException e) {
             System.err.println("[KZ Mobile Booster] Config read failed: " + e.getMessage());
         }
@@ -68,6 +71,7 @@ public final class BoosterConfig {
         p.setProperty("extremeEntityDistance", Double.toString(extremeEntityDistance));
         p.setProperty("adaptiveMinEntityDistance", Double.toString(adaptiveMinEntityDistance));
         p.setProperty("minimalParticlesInExtreme", Boolean.toString(minimalParticlesInExtreme));
+        p.setProperty("smartDroppedItemCulling", Boolean.toString(smartDroppedItemCulling));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) {
