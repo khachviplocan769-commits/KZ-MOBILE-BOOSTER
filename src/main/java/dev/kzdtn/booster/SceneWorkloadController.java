@@ -55,10 +55,16 @@ public final class SceneWorkloadController {
         boolean targetingLivingEntity = client.hitResult instanceof EntityHitResult hit
                 && hit.getEntity() instanceof LivingEntity;
 
-        int entityCount = client.level.getEntityCount();
-        // Count nearby dropped items at the same throttled cadence, never per frame.
-        int droppedItemCount = client.level.getEntitiesOfClass(
-                ItemEntity.class, client.player.getBoundingBox().inflate(24.0)).size();
+        /*
+         * Opening inventory/menu is itself a known high-cost scene on mobile.
+         * Do not spend additional CPU walking the world's entity lists while
+         * the GUI is open; the GUI caps below can be applied without a scan.
+         */
+        int entityCount = inventoryOrMenu ? 0 : client.level.getEntityCount();
+        // Loot scans are useful only in populated scenes and stay throttled to 10 ticks.
+        int droppedItemCount = inventoryOrMenu || entityCount < 32 ? 0
+                : client.level.getEntitiesOfClass(
+                    ItemEntity.class, client.player.getBoundingBox().inflate(24.0)).size();
         boolean crowdedScene = entityCount >= 80;
         boolean combatScene = targetingLivingEntity && entityCount >= 12;
 
