@@ -6,8 +6,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.EntityHitResult;
 
 /**
- * Applies temporary scene caps over BoosterEngine's desired settings.
- * This class does not own or cache a second baseline.
+ * Applies scene-aware entity rendering adjustments without changing the
+ * player's Render Distance.
  */
 public final class SceneWorkloadController {
     private static int tickCounter;
@@ -29,7 +29,6 @@ public final class SceneWorkloadController {
                 + " | Entities " + lastEntityCount
                 + " | Drops " + lastDroppedItemCount
                 + " | RD " + client.options.renderDistance().get()
-                + "/" + BoosterEngine.targetRenderDistance()
                 + " | ED " + String.format(java.util.Locale.ROOT, "%.2f",
                     client.options.entityDistanceScaling().get())
                 + " | Scene entity cap -"
@@ -57,7 +56,7 @@ public final class SceneWorkloadController {
         /*
          * Opening inventory/menu is itself a known high-cost scene on mobile.
          * Do not spend additional CPU walking the world's entity lists while
-         * the GUI is open; the GUI caps below can be applied without a scan.
+         * the GUI is open; entity scaling can be adjusted without a scan.
          */
         int entityCount = inventoryOrMenu ? 0 : client.level.getEntityCount();
         // Loot scans are useful only in populated scenes and stay throttled to 10 ticks.
@@ -70,13 +69,11 @@ public final class SceneWorkloadController {
         double entityPenalty = 0.0;
 
         if (inventoryOrMenu) {
-            distancePenalty = Math.max(distancePenalty, 1);
             entityPenalty = Math.max(entityPenalty, 0.10);
         }
         if (crowdedScene) entityPenalty = Math.max(entityPenalty, 0.20);
         if (combatScene) entityPenalty = Math.max(entityPenalty, 0.15);
         if (elytraTravel) {
-            distancePenalty = Math.max(distancePenalty, 2);
             entityPenalty = Math.max(entityPenalty, 0.10);
         }
 
