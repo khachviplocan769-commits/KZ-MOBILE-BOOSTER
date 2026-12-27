@@ -3,14 +3,16 @@ package dev.kzdtn.booster;
 import net.minecraft.client.Minecraft;
 
 /**
- * KZ's adaptive controller: conservative, hysteresis-based and client-only.
- * It changes visual workload settings only; it never removes world entities.
+ * Owns the desired render settings. SceneWorkloadController applies temporary
+ * scene caps on top, so adaptive and scene control never fight over the options.
  */
 public final class BoosterEngine {
     private static boolean applied;
     private static int lowSamples;
     private static int highSamples;
     private static int pressureSamples;
+    private static int targetRenderDistance = 8;
+    private static double targetEntityScale = 0.75;
     private static DeviceTelemetry.Snapshot latest;
 
     private BoosterEngine() {}
@@ -26,24 +28,24 @@ public final class BoosterEngine {
     public static void apply(Minecraft client, boolean announce) {
         if (client == null || client.options == null) return;
 
-        int distance = BoosterConfig.profile == BoosterConfig.Profile.EXTREME
+        targetRenderDistance = BoosterConfig.profile == BoosterConfig.Profile.EXTREME
                 ? BoosterConfig.extremeRenderDistance
                 : BoosterConfig.performanceRenderDistance;
-        double entityScale = BoosterConfig.profile == BoosterConfig.Profile.EXTREME
+        targetEntityScale = BoosterConfig.profile == BoosterConfig.Profile.EXTREME
                 ? BoosterConfig.extremeEntityDistance
                 : BoosterConfig.performanceEntityDistance;
 
-        client.options.renderDistance().set(distance);
-        client.options.entityDistanceScaling().set(entityScale);
-        SceneWorkloadController.resetBaseline(client);
+        client.options.renderDistance().set(targetRenderDistance);
+        client.options.entityDistanceScaling().set(targetEntityScale);
         lowSamples = 0;
         highSamples = 0;
         pressureSamples = 0;
         applied = true;
+        SceneWorkloadController.reset();
 
         if (announce) {
             KZMobileBooster.notifyPlayer(client,
-                    "Profile: " + BoosterConfig.profile + " | Render distance: " + distance);
+                    "Profile: " + BoosterConfig.profile + " | Render distance: " + targetRenderDistance);
         }
     }
 
@@ -76,44 +78,31 @@ public final class BoosterEngine {
         if (memoryPressure) pressureSamples++;
         else pressureSamples = Math.max(0, pressureSamples - 1);
 
-        int currentDistance = client.options.renderDistance().get();
-        double currentEntityScale = client.options.entityDistanceScaling().get();
-
-        // Heap/GC pressure is a stronger signal than a single FPS fluctuation.
-        if (pressureSamples >= 2) {
-            setRenderDistance(client, Math.max(BoosterConfig.adaptiveMinRenderDistance,
-                    currentDistance - 1));
-            client.options.entityDistanceScaling().set(Math.max(
-                    BoosterConfig.adaptiveMinEntityDistance, currentEntityScale - 0.05));
+        if (pressureSamples >= 2 || lowSamples >= 2) {
+            targetRenderDistance = Math.max(BoosterConfig.adaptiveMinRenderDistance,
+                    targetRenderDistance - 1);
+            targetEntityScale = Math.max(BoosterConfig.adaptiveMinEntityDistance,
+                    targetEntityScale - 0.05);
             pressureSamples = 0;
-            lowSamples = 0;
-            return;
-        }
-
-        // Require sustained low FPS before reducing visual workload.
-        if (lowSamples >= 2) {
-            setRenderDistance(client, Math.max(BoosterConfig.adaptiveMinRenderDistance,
-                    currentDistance - 1));
-            client.options.entityDistanceScaling().set(Math.max(
-                    BoosterConfig.adaptiveMinEntityDistance, currentEntityScale - 0.05));
             lowSamples = 0;
             return;
         }
 
         // Recovery is deliberately slower to prevent oscillation.
         if (highSamples >= 5) {
-            setRenderDistance(client, Math.min(BoosterConfig.performanceRenderDistance,
-                    currentDistance + 1));
-            client.options.entityDistanceScaling().set(Math.min(
-                    BoosterConfig.performanceEntityDistance, currentEntityScale + 0.025));
+            targetRenderDistance = Math.min(BoosterConfig.performanceRenderDistance,
+                    targetRenderDistance + 1);
+            targetEntityScale = Math.min(BoosterConfig.performanceEntityDistance,
+                    targetEntityScale + 0.025);
             highSamples = 0;
         }
     }
 
-    private static void setRenderDistance(Minecraft client, int distance) {
-        int safeDistance = Math.max(2, Math.min(32, distance));
-        if (client.options.renderDistance().get() != safeDistance) {
-            client.options.renderDistance().set(safeDistance);
-        }
+    static int targetRenderDistance() {
+        return targetRenderDistance;
+    }
+
+    static double targetEntityScale() {
+        return targetEntityScale;
     }
 }
