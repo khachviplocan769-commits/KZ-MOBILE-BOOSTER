@@ -10,6 +10,10 @@ import net.minecraft.world.phys.EntityHitResult;
  */
 public final class SceneWorkloadController {
     private static int tickCounter;
+    private static String sceneSummary = "Scene: waiting for world";
+    private static int lastEntityCount;
+    private static int lastDistancePenalty;
+    private static double lastEntityPenalty;
 
     private SceneWorkloadController() {}
 
@@ -18,8 +22,21 @@ public final class SceneWorkloadController {
         tickCounter = 9;
     }
 
+    public static String diagnostics(Minecraft client) {
+        if (client == null || client.options == null) return sceneSummary;
+        return sceneSummary
+                + " | Entities " + lastEntityCount
+                + " | RD " + client.options.renderDistance().get()
+                + "/" + BoosterEngine.targetRenderDistance()
+                + " | ED " + String.format(java.util.Locale.ROOT, "%.2f",
+                    client.options.entityDistanceScaling().get())
+                + " | Cap -" + lastDistancePenalty + "/-"
+                + String.format(java.util.Locale.ROOT, "%.2f", lastEntityPenalty);
+    }
+
     public static void tick(Minecraft client) {
         if (client == null || client.player == null || client.level == null || client.options == null) {
+            sceneSummary = "Scene: no world";
             return;
         }
 
@@ -51,6 +68,17 @@ public final class SceneWorkloadController {
             entityPenalty = Math.max(entityPenalty, 0.10);
         }
         if (lookingAtGround) distancePenalty = Math.max(distancePenalty, 1);
+
+        lastEntityCount = entityCount;
+        lastDistancePenalty = distancePenalty;
+        lastEntityPenalty = entityPenalty;
+        sceneSummary = "Scene: "
+                + (inventoryOrMenu ? "GUI " : "")
+                + (crowdedScene ? "CROWD " : "")
+                + (combatScene ? "COMBAT " : "")
+                + (elytraTravel ? "ELYTRA " : "")
+                + (lookingAtGround ? "GROUND" : "");
+        if (sceneSummary.equals("Scene: ")) sceneSummary = "Scene: NORMAL";
 
         int targetDistance = Math.max(2, BoosterEngine.targetRenderDistance() - distancePenalty);
         double targetEntityScale = Math.max(0.20,
