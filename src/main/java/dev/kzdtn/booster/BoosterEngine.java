@@ -1,6 +1,7 @@
 package dev.kzdtn.booster;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ParticleStatus;
 
 /**
  * Owns the desired render settings. SceneWorkloadController applies temporary
@@ -14,6 +15,8 @@ public final class BoosterEngine {
     private static int targetRenderDistance = 8;
     private static double targetEntityScale = 0.75;
     private static DeviceTelemetry.Snapshot latest;
+    private static ParticleStatus particleStatusBeforeExtreme;
+    private static boolean changedParticlesForExtreme;
 
     private BoosterEngine() {}
 
@@ -37,6 +40,7 @@ public final class BoosterEngine {
 
         client.options.renderDistance().set(targetRenderDistance);
         client.options.entityDistanceScaling().set(targetEntityScale);
+        applyExtremeParticleSetting(client);
 
         lowSamples = 0;
         highSamples = 0;
@@ -47,6 +51,35 @@ public final class BoosterEngine {
         if (announce) {
             KZMobileBooster.notifyPlayer(client,
                     "Profile: " + BoosterConfig.profile + " | Render distance: " + targetRenderDistance);
+        }
+    }
+
+
+    /**
+     * Extreme can lower particle density, but the user's previous setting is
+     * restored when leaving the profile or disabling the option.
+     */
+    private static void applyExtremeParticleSetting(Minecraft client) {
+        boolean shouldUseMinimal = BoosterConfig.profile == BoosterConfig.Profile.EXTREME
+                && BoosterConfig.minimalParticlesInExtreme;
+
+        if (shouldUseMinimal) {
+            if (!changedParticlesForExtreme) {
+                particleStatusBeforeExtreme = client.options.particles().get();
+                changedParticlesForExtreme = true;
+            }
+            if (client.options.particles().get() != ParticleStatus.MINIMAL) {
+                client.options.particles().set(ParticleStatus.MINIMAL);
+            }
+            return;
+        }
+
+        if (changedParticlesForExtreme) {
+            if (particleStatusBeforeExtreme != null) {
+                client.options.particles().set(particleStatusBeforeExtreme);
+            }
+            particleStatusBeforeExtreme = null;
+            changedParticlesForExtreme = false;
         }
     }
 
