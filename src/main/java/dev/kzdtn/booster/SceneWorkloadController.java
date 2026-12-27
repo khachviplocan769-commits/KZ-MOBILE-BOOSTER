@@ -40,6 +40,8 @@ public final class SceneWorkloadController {
     public static void tick(Minecraft client) {
         if (client == null || client.player == null || client.level == null || client.options == null) {
             sceneSummary = "Scene: no world";
+            lastEntityCount = 0;
+            lastDroppedItemCount = 0;
             return;
         }
 
