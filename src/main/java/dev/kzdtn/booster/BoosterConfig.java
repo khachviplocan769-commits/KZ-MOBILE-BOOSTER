@@ -98,8 +98,14 @@ public final class BoosterConfig {
     }
 
     private static double parseDouble(Properties p, String key, double fallback) {
-        try { return Double.parseDouble(p.getProperty(key, Double.toString(fallback)).trim()); }
-        catch (NumberFormatException e) { return fallback; }
+        try {
+            double value = Double.parseDouble(
+                    p.getProperty(key, Double.toString(fallback)).trim());
+            // Reject NaN and infinities before clamping; Math.min/max preserve NaN.
+            return Double.isFinite(value) ? value : fallback;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private static int clamp(int value, int min, int max) {
