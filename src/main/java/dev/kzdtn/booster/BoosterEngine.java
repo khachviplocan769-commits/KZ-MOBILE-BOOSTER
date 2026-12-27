@@ -4,15 +4,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ParticleStatus;
 
 /**
- * Owns the desired render settings. SceneWorkloadController applies temporary
- * scene caps on top, so adaptive and scene control never fight over the options.
+ * Owns adaptive entity settings. Render Distance remains entirely player-controlled.
  */
 public final class BoosterEngine {
     private static boolean applied;
     private static int lowSamples;
     private static int highSamples;
     private static int pressureSamples;
-    private static int targetRenderDistance = 8;
     private static double targetEntityScale = 0.75;
     private static DeviceTelemetry.Snapshot latest;
     private static ParticleStatus particleStatusBeforeExtreme;
@@ -31,14 +29,10 @@ public final class BoosterEngine {
     public static void apply(Minecraft client, boolean announce) {
         if (client == null || client.options == null) return;
 
-        targetRenderDistance = BoosterConfig.profile == BoosterConfig.Profile.EXTREME
-                ? BoosterConfig.extremeRenderDistance
-                : BoosterConfig.performanceRenderDistance;
         targetEntityScale = BoosterConfig.profile == BoosterConfig.Profile.EXTREME
                 ? BoosterConfig.extremeEntityDistance
                 : BoosterConfig.performanceEntityDistance;
 
-        client.options.renderDistance().set(targetRenderDistance);
         client.options.entityDistanceScaling().set(targetEntityScale);
         applyExtremeParticleSetting(client);
 
@@ -50,7 +44,7 @@ public final class BoosterEngine {
 
         if (announce) {
             KZMobileBooster.notifyPlayer(client,
-                    "Profile: " + BoosterConfig.profile + " | Render distance: " + targetRenderDistance);
+                    "Profile: " + BoosterConfig.profile + " | Your Render Distance is unchanged");
         }
     }
 
@@ -113,8 +107,6 @@ public final class BoosterEngine {
         else pressureSamples = Math.max(0, pressureSamples - 1);
 
         if (pressureSamples >= 2 || lowSamples >= 2) {
-            targetRenderDistance = Math.max(BoosterConfig.adaptiveMinRenderDistance,
-                    targetRenderDistance - 1);
             targetEntityScale = Math.max(BoosterConfig.adaptiveMinEntityDistance,
                     targetEntityScale - 0.05);
             pressureSamples = 0;
@@ -124,16 +116,10 @@ public final class BoosterEngine {
 
         // Recovery is deliberately slower to prevent oscillation.
         if (highSamples >= 5) {
-            targetRenderDistance = Math.min(BoosterConfig.performanceRenderDistance,
-                    targetRenderDistance + 1);
             targetEntityScale = Math.min(BoosterConfig.performanceEntityDistance,
                     targetEntityScale + 0.025);
             highSamples = 0;
         }
-    }
-
-    static int targetRenderDistance() {
-        return targetRenderDistance;
     }
 
     static double targetEntityScale() {
