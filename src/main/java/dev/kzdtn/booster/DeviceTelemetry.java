@@ -62,13 +62,17 @@ public final class DeviceTelemetry {
         public String summary() {
             return "FPS " + fps
                     + " | Heap " + formatMiB(usedHeapBytes) + "/" + formatMiB(maxHeapBytes) + " MiB"
-                    + " | GC " + gcTimeDeltaMillis + " ms/2s"
+                    + " | GC +" + gcTimeDeltaMillis + " ms/" + formatSeconds(sampleIntervalMillis) + "s"
                     + " | CPU cores " + logicalCores
                     + (androidRuntime ? " | Android runtime" : "");
         }
 
         private static long formatMiB(long bytes) {
             return bytes / (1024L * 1024L);
+        }
+
+        private static String formatSeconds(long millis) {
+            return String.format(Locale.ROOT, "%.1f", millis / 1000.0);
         }
     }
 }
