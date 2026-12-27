@@ -2,6 +2,7 @@ package dev.kzdtn.booster;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.EntityHitResult;
 
 /**
@@ -12,6 +13,7 @@ public final class SceneWorkloadController {
     private static int tickCounter;
     private static String sceneSummary = "Scene: waiting for world";
     private static int lastEntityCount;
+    private static int lastDroppedItemCount;
     private static int lastDistancePenalty;
     private static double lastEntityPenalty;
 
@@ -26,6 +28,7 @@ public final class SceneWorkloadController {
         if (client == null || client.options == null) return sceneSummary;
         return sceneSummary
                 + " | Entities " + lastEntityCount
+                + " | Drops " + lastDroppedItemCount
                 + " | RD " + client.options.renderDistance().get()
                 + "/" + BoosterEngine.targetRenderDistance()
                 + " | ED " + String.format(java.util.Locale.ROOT, "%.2f",
@@ -51,6 +54,9 @@ public final class SceneWorkloadController {
                 && hit.getEntity() instanceof LivingEntity;
 
         int entityCount = client.level.getEntityCount();
+        // Count nearby dropped items at the same throttled cadence, never per frame.
+        int droppedItemCount = client.level.getEntitiesOfClass(
+                ItemEntity.class, client.player.getBoundingBox().inflate(24.0)).size();
         boolean crowdedScene = entityCount >= 80;
         boolean combatScene = targetingLivingEntity && entityCount >= 12;
 
@@ -70,6 +76,7 @@ public final class SceneWorkloadController {
         if (lookingAtGround) distancePenalty = Math.max(distancePenalty, 1);
 
         lastEntityCount = entityCount;
+        lastDroppedItemCount = droppedItemCount;
         lastDistancePenalty = distancePenalty;
         lastEntityPenalty = entityPenalty;
         sceneSummary = "Scene: "
@@ -99,4 +106,25 @@ public final class SceneWorkloadController {
                     Math.min(targetEntityScale, currentEntityScale + 0.025));
         }
     }
+
+    /**
+     * Rendering-only culling for distant dropped items in dense loot piles.
+     * Item entities remain in the world and keep their normal pickup/despawn
+     * behavior; only their client-side renderer is skipped.
+     */
+    public static boolean shouldCullDroppedItem(ItemEntity item) {
+        if (!BoosterConfig.smartDroppedItemCulling || lastDroppedItemCount < 32) return false;
+
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null) return false;
+
+        // Never hide the exact item the player is looking at.
+        if (client.hitResult instanceof EntityHitResult hit && hit.getEntity() == item) {
+            return false;
+        }
+
+        double keepRadius = lastDroppedItemCount >= 64 ? 12.0 : 16.0;
+        return item.distanceToSqr(client.player) > keepRadius * keepRadius;
+    }
+
 }
