@@ -1,7 +1,6 @@
 package dev.kzdtn.booster;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
 
 /**
  * Owns the desired render settings. SceneWorkloadController applies temporary
@@ -15,8 +14,6 @@ public final class BoosterEngine {
     private static int targetRenderDistance = 8;
     private static double targetEntityScale = 0.75;
     private static DeviceTelemetry.Snapshot latest;
-    private static ParticleStatus particleStatusBeforeExtreme;
-    private static boolean forcingMinimalParticles;
 
     private BoosterEngine() {}
 
@@ -40,7 +37,6 @@ public final class BoosterEngine {
 
         client.options.renderDistance().set(targetRenderDistance);
         client.options.entityDistanceScaling().set(targetEntityScale);
-        applyParticlePolicy(client);
 
         lowSamples = 0;
         highSamples = 0;
@@ -52,30 +48,6 @@ public final class BoosterEngine {
             KZMobileBooster.notifyPlayer(client,
                     "Profile: " + BoosterConfig.profile + " | Render distance: " + targetRenderDistance);
         }
-    }
-
-    /**
-     * Extreme mode temporarily lowers particle density. The previous user
-     * setting is restored when leaving Extreme mode or disabling this option.
-     */
-    private static void applyParticlePolicy(Minecraft client) {
-        boolean shouldForceMinimal = BoosterConfig.profile == BoosterConfig.Profile.EXTREME
-                && BoosterConfig.minimalParticlesInExtreme;
-
-        if (shouldForceMinimal) {
-            if (!forcingMinimalParticles) {
-                particleStatusBeforeExtreme = client.options.particles().get();
-                forcingMinimalParticles = true;
-            }
-            client.options.particles().set(ParticleStatus.MINIMAL);
-            return;
-        }
-
-        if (forcingMinimalParticles && particleStatusBeforeExtreme != null) {
-            client.options.particles().set(particleStatusBeforeExtreme);
-        }
-        particleStatusBeforeExtreme = null;
-        forcingMinimalParticles = false;
     }
 
     /** Called every 100 client ticks (approximately five seconds at 20 TPS). */
