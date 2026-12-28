@@ -2,7 +2,7 @@ name: Build KZ Mobile Booster
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/mobile-render-workload]
   pull_request:
     branches: [main]
   workflow_dispatch:
