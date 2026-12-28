@@ -156,7 +156,10 @@ public final class SceneWorkloadController {
 
         double currentEntityScale = client.options.entityDistanceScaling().get();
         if (currentEntityScale > targetEntityScale) {
-            client.options.entityDistanceScaling().set(targetEntityScale);
+            // Ramp down in small steps instead of abruptly hiding a large
+            // number of entities when a crowd suddenly enters the view.
+            client.options.entityDistanceScaling().set(
+                    Math.max(targetEntityScale, currentEntityScale - 0.05));
         } else if (currentEntityScale < targetEntityScale) {
             client.options.entityDistanceScaling().set(
                     Math.min(targetEntityScale, currentEntityScale + 0.025));
