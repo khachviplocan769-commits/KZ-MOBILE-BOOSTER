@@ -9,6 +9,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
 import org.lwjgl.glfw.GLFW;
 
 public final class KZMobileBooster implements ClientModInitializer {
@@ -19,6 +20,7 @@ public final class KZMobileBooster implements ClientModInitializer {
     private static KeyMapping toggleAdaptiveKey;
     private static KeyMapping diagnosticsKey;
     private int ticks;
+    private Level monitoredLevel;
 
     @Override
     public void onInitializeClient() {
@@ -35,6 +37,12 @@ public final class KZMobileBooster implements ClientModInitializer {
                 GLFW.GLFW_KEY_F6, CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.level != monitoredLevel) {
+                monitoredLevel = client.level;
+                FramePacingMonitor.reset();
+                ChunkUploadMonitor.reset();
+            }
+
             while (cycleProfileKey.consumeClick()) {
                 BoosterConfig.cycleProfile();
                 BoosterEngine.apply(client, true);
