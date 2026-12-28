@@ -17,6 +17,7 @@ public final class SceneWorkloadController {
     private static double lastEntityPenalty;
     private static Boolean entityShadowsBeforeCrowd;
     private static Boolean lastAppliedEntityShadows;
+    private static boolean entityShadowOverrideSuppressed;
 
     private SceneWorkloadController() {}
 
@@ -146,22 +147,27 @@ public final class SceneWorkloadController {
         if (client == null || client.options == null) return;
 
         if (BoosterConfig.smartEntityShadowOptimization && crowdedScene) {
+            if (entityShadowOverrideSuppressed) return;
+
             boolean current = client.options.entityShadows().get();
             if (entityShadowsBeforeCrowd == null) {
                 entityShadowsBeforeCrowd = current;
             } else if (lastAppliedEntityShadows != null
                     && current != lastAppliedEntityShadows) {
-                // A manual user change while crowded: respect it as the new baseline.
-                entityShadowsBeforeCrowd = current;
+                // A manual user change while crowded disables this override
+                // until the scene is no longer crowded.
+                entityShadowOverrideSuppressed = true;
+                entityShadowsBeforeCrowd = null;
+                lastAppliedEntityShadows = null;
+                return;
             }
 
-            if (current) {
-                client.options.entityShadows().set(false);
-            }
+            if (current) client.options.entityShadows().set(false);
             lastAppliedEntityShadows = false;
             return;
         }
 
+        entityShadowOverrideSuppressed = false;
         restoreEntityShadows(client);
     }
 
