@@ -133,7 +133,7 @@ public final class BoosterEngine {
         else pressureSamples = Math.max(0, pressureSamples - 1);
 
         if (pressureSamples >= 2 || lowSamples >= 2) {
-            targetEntityScale = Math.max(BoosterConfig.adaptiveMinEntityDistance,
+            targetEntityScale = Math.max(entityDistanceFloor(),
                     targetEntityScale - 0.05);
             pressureSamples = 0;
             lowSamples = 0;
@@ -142,10 +142,22 @@ public final class BoosterEngine {
 
         // Recovery is deliberately slower to prevent oscillation.
         if (highSamples >= 5) {
-            targetEntityScale = Math.min(BoosterConfig.performanceEntityDistance,
+            targetEntityScale = Math.min(entityDistanceCeiling(),
                     targetEntityScale + 0.025);
             highSamples = 0;
         }
+    }
+
+    private static double entityDistanceCeiling() {
+        return BoosterConfig.profile == BoosterConfig.Profile.EXTREME
+                ? BoosterConfig.extremeEntityDistance
+                : BoosterConfig.performanceEntityDistance;
+    }
+
+    private static double entityDistanceFloor() {
+        // A user-configured minimum must never exceed the active profile cap.
+        return Math.min(BoosterConfig.adaptiveMinEntityDistance,
+                entityDistanceCeiling());
     }
 
     static double targetEntityScale() {
