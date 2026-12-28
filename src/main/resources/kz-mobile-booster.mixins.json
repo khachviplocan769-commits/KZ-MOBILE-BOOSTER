@@ -3,7 +3,8 @@
   "package": "dev.kzdtn.booster.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "EntityRenderDispatcherMixin"
+    "EntityRenderDispatcherMixin",
+    "SectionRenderDispatcherMixin"
   ],
   "injectors": {
     "defaultRequire": 1
