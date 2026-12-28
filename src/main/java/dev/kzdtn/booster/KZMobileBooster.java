@@ -50,6 +50,7 @@ public final class KZMobileBooster implements ClientModInitializer {
                         ? "Telemetry warming up"
                         : snapshot.summary();
                 notifyPlayer(client, telemetry + " | " + FramePacingMonitor.summary()
+                        + " | " + ChunkUploadMonitor.summary()
                         + " | " + SceneWorkloadController.diagnostics(client));
             }
 
