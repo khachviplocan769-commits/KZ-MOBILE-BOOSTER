@@ -154,7 +154,7 @@ public final class BoosterEngine {
                 : BoosterConfig.performanceEntityDistance;
     }
 
-    private static double entityDistanceFloor() {
+    static double entityDistanceFloor() {
         // A user-configured minimum must never exceed the active profile cap.
         return Math.min(BoosterConfig.adaptiveMinEntityDistance,
                 entityDistanceCeiling());
