@@ -107,11 +107,10 @@ public final class BoosterEngine {
                 || latest.gcTimeDeltaMillis() >= 250L;
 
         /*
-         * Chunk queues are sampled on the same low-frequency adaptive tick,
-         * never every rendered frame. A busy compile queue plus exhausted
-         * upload buffers is a stronger pressure signal than queue length alone.
-         * These conservative thresholds only tune entity distance; they do
-         * not alter chunk priority, render distance, or world visibility.
+         * Chunk queues are sampled once per second by ChunkQueueMonitor and
+         * adaptation consumes a rolling ten-second pressure window. This avoids
+         * reacting to one transient queue spike. The policy only tunes entity
+         * distance; it never alters chunk priority, render distance, or visibility.
          */
         ChunkUploadMonitor.Snapshot uploadTiming = ChunkUploadMonitor.snapshot();
         boolean uploadCpuPressure = uploadTiming.samples() >= 5
