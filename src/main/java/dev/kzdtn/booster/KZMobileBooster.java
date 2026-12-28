@@ -20,6 +20,7 @@ public final class KZMobileBooster implements ClientModInitializer {
     private static KeyMapping toggleAdaptiveKey;
     private static KeyMapping diagnosticsKey;
     private int ticks;
+    private int chunkQueueTicks;
     private Level monitoredLevel;
 
     @Override
@@ -41,6 +42,8 @@ public final class KZMobileBooster implements ClientModInitializer {
                 monitoredLevel = client.level;
                 FramePacingMonitor.reset();
                 ChunkUploadMonitor.reset();
+                ChunkQueueMonitor.reset();
+                chunkQueueTicks = 0;
                 BoosterEngine.resetWorldHistory();
                 SceneWorkloadController.resetWorld();
             }
