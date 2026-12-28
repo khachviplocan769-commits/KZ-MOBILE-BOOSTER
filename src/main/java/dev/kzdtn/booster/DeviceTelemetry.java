@@ -11,8 +11,17 @@ import java.util.Locale;
  */
 public final class DeviceTelemetry {
     private static final Runtime RUNTIME = Runtime.getRuntime();
-    private static final List<GarbageCollectorMXBean> GC_BEANS =
-            ManagementFactory.getGarbageCollectorMXBeans();
+    private static final List<GarbageCollectorMXBean> GC_BEANS = loadGcBeans();
+
+    private static List<GarbageCollectorMXBean> loadGcBeans() {
+        // Some Android/Pojav runtimes expose only part of java.lang.management.
+        // Keep telemetry optional so an unsupported MXBean cannot crash startup.
+        try {
+            return ManagementFactory.getGarbageCollectorMXBeans();
+        } catch (RuntimeException | LinkageError ignored) {
+            return List.of();
+        }
+    }
 
     private static long lastGcMillis = -1L;
     private static long lastSampleNanos = System.nanoTime();
@@ -24,8 +33,12 @@ public final class DeviceTelemetry {
         long now = System.nanoTime();
         long gcTotal = 0L;
         for (GarbageCollectorMXBean bean : GC_BEANS) {
-            long time = bean.getCollectionTime();
-            if (time > 0L) gcTotal += time;
+            try {
+                long time = bean.getCollectionTime();
+                if (time > 0L) gcTotal += time;
+            } catch (RuntimeException | LinkageError ignored) {
+                // A partially supported Android MXBean must not break sampling.
+            }
         }
 
         if (lastGcMillis >= 0L) {

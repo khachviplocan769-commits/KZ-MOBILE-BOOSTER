@@ -94,25 +94,29 @@ public final class SceneWorkloadController {
         int entityCount = 0;
         int droppedItemCount = 0;
         if (!inventoryOrMenu) {
-            // Fetch nearby entities once. Reuse this local snapshot for both
-            // crowd classification and loot density instead of issuing a
-            // second spatial query for ItemEntity.
-            var nearbyEntities = client.level.getEntitiesOfClass(
-                    Entity.class, client.player.getBoundingBox().inflate(32.0));
-            // Keep total nearby entity density separate from living render
-            // targets: loot-pile culling must still work in areas with few mobs.
-            boolean denseEntityArea = nearbyEntities.size() >= 32;
-            double lootScanRadiusSqr = 24.0 * 24.0;
-            for (Entity entity : nearbyEntities) {
-                // Base adaptive living-scene pressure on other living render
-                // targets, not arrows, vehicles, item frames, or the local player.
-                if (entity != client.player && entity instanceof LivingEntity) {
-                    entityCount++;
+            var scanBox = client.player.getBoundingBox().inflate(32.0);
+            if (BoosterConfig.smartDroppedItemCulling) {
+                // One shared snapshot serves both crowd classification and loot density.
+                var nearbyEntities = client.level.getEntitiesOfClass(Entity.class, scanBox);
+                // Total local density is separate from living render targets.
+                boolean denseEntityArea = nearbyEntities.size() >= 32;
+                double lootScanRadiusSqr = 24.0 * 24.0;
+                for (Entity entity : nearbyEntities) {
+                    if (entity != client.player && entity instanceof LivingEntity) {
+                        entityCount++;
+                    }
+                    if (denseEntityArea && entity instanceof ItemEntity
+                            && entity.distanceToSqr(client.player) <= lootScanRadiusSqr) {
+                        droppedItemCount++;
+                    }
                 }
-                if (denseEntityArea && BoosterConfig.smartDroppedItemCulling
-                        && entity instanceof ItemEntity
-                        && entity.distanceToSqr(client.player) <= lootScanRadiusSqr) {
-                    droppedItemCount++;
+            } else {
+                // When loot culling is disabled, don't retrieve or iterate every
+                // arrow, vehicle and item entity just to count living render targets.
+                var nearbyLivingEntities = client.level.getEntitiesOfClass(
+                        LivingEntity.class, scanBox);
+                for (LivingEntity entity : nearbyLivingEntities) {
+                    if (entity != client.player) entityCount++;
                 }
             }
         }
