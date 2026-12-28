@@ -44,6 +44,15 @@ public final class FramePacingMonitor {
                 : emaFrameTimeMs * 0.90 + frameTimeMs * 0.10;
     }
 
+    /** Prevents a previous world's frame times affecting the next world. */
+    public static void reset() {
+        lastFrameNanos = 0L;
+        sampleCount = 0;
+        writeIndex = 0;
+        emaFrameTimeMs = 0.0;
+        Arrays.fill(FRAME_TIMES_MS, 0.0);
+    }
+
     public static Snapshot snapshot() {
         if (sampleCount == 0) return new Snapshot(0, 0.0, 0.0);
 
