@@ -50,6 +50,7 @@ public final class SceneWorkloadController {
             sceneSummary = "Scene: no world";
             lastEntityCount = 0;
             lastDroppedItemCount = 0;
+            lastEntityPenalty = 0.0;
             return;
         }
 
@@ -70,7 +71,9 @@ public final class SceneWorkloadController {
          */
         int entityCount = inventoryOrMenu ? 0 : client.level.getEntityCount();
         // Loot scans are useful only in populated scenes and stay throttled to 10 ticks.
-        int droppedItemCount = inventoryOrMenu || entityCount < 32 ? 0
+        int droppedItemCount = inventoryOrMenu
+                || !BoosterConfig.smartDroppedItemCulling
+                || entityCount < 32 ? 0
                 : client.level.getEntitiesOfClass(
                     ItemEntity.class, client.player.getBoundingBox().inflate(24.0)).size();
         boolean crowdedScene = entityCount >= 80;
