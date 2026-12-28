@@ -87,8 +87,14 @@ public final class BoosterEngine {
         int fps = latest.fps();
         if (fps <= 0) return;
 
-        boolean lowFps = fps < BoosterConfig.targetFps - 7;
-        boolean highFps = fps > BoosterConfig.targetFps + 12;
+        FramePacingMonitor.Snapshot framePacing = FramePacingMonitor.snapshot();
+        double targetFrameBudgetMs = 1000.0 / BoosterConfig.targetFps;
+        boolean frameStutter = framePacing.samples() >= 30
+                && framePacing.p95FrameTimeMs() > targetFrameBudgetMs * 1.35;
+        boolean lowFps = fps < BoosterConfig.targetFps - 7 || frameStutter;
+        boolean highFps = fps > BoosterConfig.targetFps + 12
+                && framePacing.samples() >= 30
+                && framePacing.p95FrameTimeMs() < targetFrameBudgetMs * 1.10;
         boolean memoryPressure = latest.heapPressure() >= 0.88
                 || latest.gcTimeDeltaMillis() >= 250L;
 
