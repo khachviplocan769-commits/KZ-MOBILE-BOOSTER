@@ -63,7 +63,8 @@ public final class SceneWorkloadController {
             return;
         }
 
-        // Scene classification is throttled; there is no per-frame entity scan.
+        // Local scene classification is throttled to once per 10 client ticks;
+        // there is no per-frame world/entity scan.
         if (++tickCounter < 10) return;
         tickCounter = 0;
 
@@ -78,14 +79,18 @@ public final class SceneWorkloadController {
          * Do not spend additional CPU walking the world's entity lists while
          * the GUI is open; entity scaling can be adjusted without a scan.
          */
-        int entityCount = inventoryOrMenu ? 0 : client.level.getEntityCount();
+        // Count entities around the player, not the whole dimension. A large
+        // remote farm should not reduce rendering quality in an empty area.
+        int entityCount = inventoryOrMenu ? 0 : client.level.getEntitiesOfClass(
+                net.minecraft.world.entity.Entity.class,
+                client.player.getBoundingBox().inflate(32.0)).size();
         // Loot scans are useful only in populated scenes and stay throttled to 10 ticks.
         int droppedItemCount = inventoryOrMenu
                 || !BoosterConfig.smartDroppedItemCulling
                 || entityCount < 32 ? 0
                 : client.level.getEntitiesOfClass(
                     ItemEntity.class, client.player.getBoundingBox().inflate(24.0)).size();
-        boolean crowdedScene = entityCount >= 80;
+        boolean crowdedScene = entityCount >= 48;
         boolean combatScene = targetingLivingEntity && entityCount >= 12;
 
         double entityPenalty = 0.0;
