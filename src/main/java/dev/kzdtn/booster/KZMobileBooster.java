@@ -41,6 +41,7 @@ public final class KZMobileBooster implements ClientModInitializer {
                 monitoredLevel = client.level;
                 FramePacingMonitor.reset();
                 ChunkUploadMonitor.reset();
+                BoosterEngine.resetWorldHistory();
             }
 
             while (cycleProfileKey.consumeClick()) {
