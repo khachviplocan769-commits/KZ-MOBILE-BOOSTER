@@ -24,6 +24,8 @@ public final class BoosterConfig {
     public static double extremeEntityDistance = 0.40;
     public static double adaptiveMinEntityDistance = 0.25;
     public static boolean minimalParticlesInExtreme = true;
+    public static boolean smartDroppedItemCulling = true;
+    public static boolean smartEntityShadowOptimization = true;
 
     private BoosterConfig() {}
 
@@ -51,6 +53,10 @@ public final class BoosterConfig {
             adaptiveMinEntityDistance = clamp(parseDouble(p, "adaptiveMinEntityDistance", .25), .10, .75);
             minimalParticlesInExtreme = Boolean.parseBoolean(
                     p.getProperty("minimalParticlesInExtreme", "true"));
+            smartDroppedItemCulling = Boolean.parseBoolean(
+                    p.getProperty("smartDroppedItemCulling", "true"));
+            smartEntityShadowOptimization = Boolean.parseBoolean(
+                    p.getProperty("smartEntityShadowOptimization", "true"));
         } catch (IOException e) {
             System.err.println("[KZ Mobile Booster] Config read failed: " + e.getMessage());
         }
@@ -68,6 +74,8 @@ public final class BoosterConfig {
         p.setProperty("extremeEntityDistance", Double.toString(extremeEntityDistance));
         p.setProperty("adaptiveMinEntityDistance", Double.toString(adaptiveMinEntityDistance));
         p.setProperty("minimalParticlesInExtreme", Boolean.toString(minimalParticlesInExtreme));
+        p.setProperty("smartDroppedItemCulling", Boolean.toString(smartDroppedItemCulling));
+        p.setProperty("smartEntityShadowOptimization", Boolean.toString(smartEntityShadowOptimization));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) {
@@ -94,8 +102,14 @@ public final class BoosterConfig {
     }
 
     private static double parseDouble(Properties p, String key, double fallback) {
-        try { return Double.parseDouble(p.getProperty(key, Double.toString(fallback)).trim()); }
-        catch (NumberFormatException e) { return fallback; }
+        try {
+            double value = Double.parseDouble(
+                    p.getProperty(key, Double.toString(fallback)).trim());
+            // Reject NaN and infinities before clamping; Math.min/max preserve NaN.
+            return Double.isFinite(value) ? value : fallback;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private static int clamp(int value, int min, int max) {
