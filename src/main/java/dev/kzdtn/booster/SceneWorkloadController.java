@@ -50,7 +50,7 @@ public final class SceneWorkloadController {
                 + " | Chunk queue " + compileQueue
                 + " | Upload queue " + uploadQueue
                 + " | Free buffers " + freeBuffers
-                + " | Entities " + lastEntityCount
+                + " | Living " + lastEntityCount
                 + " | Drops " + lastDroppedItemCount
                 + " | RD " + client.options.renderDistance().get()
                 + " | ED " + String.format(java.util.Locale.ROOT, "%.2f",
@@ -96,14 +96,17 @@ public final class SceneWorkloadController {
             // second spatial query for ItemEntity.
             var nearbyEntities = client.level.getEntitiesOfClass(
                     Entity.class, client.player.getBoundingBox().inflate(32.0));
-            entityCount = nearbyEntities.size();
-            if (BoosterConfig.smartDroppedItemCulling && entityCount >= 32) {
-                double lootScanRadiusSqr = 24.0 * 24.0;
-                for (Entity entity : nearbyEntities) {
-                    if (entity instanceof ItemEntity
-                            && entity.distanceToSqr(client.player) <= lootScanRadiusSqr) {
-                        droppedItemCount++;
-                    }
+            double lootScanRadiusSqr = 24.0 * 24.0;
+            for (Entity entity : nearbyEntities) {
+                // Base scene pressure on other living render targets, not
+                // arrows, vehicles, item frames, or the local player itself.
+                if (entity != client.player && entity instanceof LivingEntity) {
+                    entityCount++;
+                }
+                if (BoosterConfig.smartDroppedItemCulling
+                        && entity instanceof ItemEntity
+                        && entity.distanceToSqr(client.player) <= lootScanRadiusSqr) {
+                    droppedItemCount++;
                 }
             }
         }
