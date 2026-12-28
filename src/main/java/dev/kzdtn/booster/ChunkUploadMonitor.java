@@ -34,6 +34,16 @@ public final class ChunkUploadMonitor {
         if (count < WINDOW_SIZE) count++;
     }
 
+    /** Clears measurements when the active client world changes. */
+    public static void reset() {
+        startedAtNanos = 0L;
+        count = 0;
+        index = 0;
+        emaMillis = 0.0;
+        latestMillis = 0.0;
+        java.util.Arrays.fill(SAMPLES, 0.0);
+    }
+
     public static Snapshot snapshot() {
         double peak = 0.0;
         for (int i = 0; i < count; i++) peak = Math.max(peak, SAMPLES[i]);
