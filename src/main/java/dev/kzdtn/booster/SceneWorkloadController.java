@@ -1,6 +1,7 @@
 package dev.kzdtn.booster;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.EntityHitResult;
@@ -87,15 +88,25 @@ public final class SceneWorkloadController {
          */
         // Count entities around the player, not the whole dimension. A large
         // remote farm should not reduce rendering quality in an empty area.
-        int entityCount = inventoryOrMenu ? 0 : client.level.getEntitiesOfClass(
-                net.minecraft.world.entity.Entity.class,
-                client.player.getBoundingBox().inflate(32.0)).size();
-        // Loot scans are useful only in populated scenes and stay throttled to 10 ticks.
-        int droppedItemCount = inventoryOrMenu
-                || !BoosterConfig.smartDroppedItemCulling
-                || entityCount < 32 ? 0
-                : client.level.getEntitiesOfClass(
-                    ItemEntity.class, client.player.getBoundingBox().inflate(24.0)).size();
+        int entityCount = 0;
+        int droppedItemCount = 0;
+        if (!inventoryOrMenu) {
+            // Fetch nearby entities once. Reuse this local snapshot for both
+            // crowd classification and loot density instead of issuing a
+            // second spatial query for ItemEntity.
+            var nearbyEntities = client.level.getEntitiesOfClass(
+                    Entity.class, client.player.getBoundingBox().inflate(32.0));
+            entityCount = nearbyEntities.size();
+            if (BoosterConfig.smartDroppedItemCulling && entityCount >= 32) {
+                double lootScanRadiusSqr = 24.0 * 24.0;
+                for (Entity entity : nearbyEntities) {
+                    if (entity instanceof ItemEntity
+                            && entity.distanceToSqr(client.player) <= lootScanRadiusSqr) {
+                        droppedItemCount++;
+                    }
+                }
+            }
+        }
         boolean crowdedScene = entityCount >= 48;
         updateEntityShadows(client, crowdedScene);
         boolean combatScene = targetingLivingEntity && entityCount >= 12;
