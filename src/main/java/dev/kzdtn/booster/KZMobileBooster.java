@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -22,6 +23,7 @@ public final class KZMobileBooster implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BoosterConfig.load();
+        WorldRenderEvents.END_MAIN.register(context -> FramePacingMonitor.onWorldFrame());
         cycleProfileKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.kz_mobile_booster.cycle_profile", InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_F8, CATEGORY));
@@ -47,7 +49,8 @@ public final class KZMobileBooster implements ClientModInitializer {
                 String telemetry = snapshot == null
                         ? "Telemetry warming up"
                         : snapshot.summary();
-                notifyPlayer(client, telemetry + " | " + SceneWorkloadController.diagnostics(client));
+                notifyPlayer(client, telemetry + " | " + FramePacingMonitor.summary()
+                        + " | " + SceneWorkloadController.diagnostics(client));
             }
 
             if (++ticks >= 100) {
