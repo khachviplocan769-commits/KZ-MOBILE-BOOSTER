@@ -15,6 +15,8 @@ public final class SceneWorkloadController {
     private static int lastEntityCount;
     private static int lastDroppedItemCount;
     private static double lastEntityPenalty;
+    private static Boolean entityShadowsBeforeCrowd;
+    private static Boolean lastAppliedEntityShadows;
 
     private SceneWorkloadController() {}
 
@@ -25,6 +27,7 @@ public final class SceneWorkloadController {
 
     /** Clears scene and dropped-item state when the active world changes. */
     public static void resetWorld() {
+        restoreEntityShadows(Minecraft.getInstance());
         tickCounter = 9;
         sceneSummary = "Scene: waiting for world";
         lastEntityCount = 0;
@@ -50,12 +53,14 @@ public final class SceneWorkloadController {
                 + " | RD " + client.options.renderDistance().get()
                 + " | ED " + String.format(java.util.Locale.ROOT, "%.2f",
                     client.options.entityDistanceScaling().get())
+                + " | Shadows " + (client.options.entityShadows().get() ? "ON" : "OFF")
                 + " | Scene entity cap -"
                 + String.format(java.util.Locale.ROOT, "%.2f", lastEntityPenalty);
     }
 
     public static void tick(Minecraft client) {
         if (client == null || client.player == null || client.level == null || client.options == null) {
+            restoreEntityShadows(client);
             sceneSummary = "Scene: no world";
             lastEntityCount = 0;
             lastDroppedItemCount = 0;
@@ -91,6 +96,7 @@ public final class SceneWorkloadController {
                 : client.level.getEntitiesOfClass(
                     ItemEntity.class, client.player.getBoundingBox().inflate(24.0)).size();
         boolean crowdedScene = entityCount >= 48;
+        updateEntityShadows(client, crowdedScene);
         boolean combatScene = targetingLivingEntity && entityCount >= 12;
 
         double entityPenalty = 0.0;
@@ -127,6 +133,48 @@ public final class SceneWorkloadController {
             client.options.entityDistanceScaling().set(
                     Math.min(targetEntityScale, currentEntityScale + 0.025));
         }
+    }
+
+
+    /**
+     * Entity shadows are a significant extra render pass on some mobile GPUs.
+     * Disable them only in crowded local scenes, then restore the user's value.
+     * If the user changes the option while optimization is active, their new
+     * choice wins and is never overwritten.
+     */
+    private static void updateEntityShadows(Minecraft client, boolean crowdedScene) {
+        if (client == null || client.options == null) return;
+
+        if (BoosterConfig.smartEntityShadowOptimization && crowdedScene) {
+            boolean current = client.options.entityShadows().get();
+            if (entityShadowsBeforeCrowd == null) {
+                entityShadowsBeforeCrowd = current;
+            } else if (lastAppliedEntityShadows != null
+                    && current != lastAppliedEntityShadows) {
+                // A manual user change while crowded: respect it as the new baseline.
+                entityShadowsBeforeCrowd = current;
+            }
+
+            if (current) {
+                client.options.entityShadows().set(false);
+            }
+            lastAppliedEntityShadows = false;
+            return;
+        }
+
+        restoreEntityShadows(client);
+    }
+
+    private static void restoreEntityShadows(Minecraft client) {
+        if (entityShadowsBeforeCrowd == null) return;
+        if (client != null && client.options != null) {
+            boolean current = client.options.entityShadows().get();
+            if (lastAppliedEntityShadows == null || current == lastAppliedEntityShadows) {
+                client.options.entityShadows().set(entityShadowsBeforeCrowd);
+            }
+        }
+        entityShadowsBeforeCrowd = null;
+        lastAppliedEntityShadows = null;
     }
 
     /**
