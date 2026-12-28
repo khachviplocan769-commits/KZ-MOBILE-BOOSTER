@@ -113,17 +113,10 @@ public final class BoosterEngine {
          * These conservative thresholds only tune entity distance; they do
          * not alter chunk priority, render distance, or world visibility.
          */
-        SectionRenderDispatcher dispatcher = client.levelRenderer == null
-                ? null : client.levelRenderer.getSectionRenderDispatcher();
-        int compileQueue = dispatcher == null ? 0 : dispatcher.getCompileQueueSize();
-        int uploadQueue = dispatcher == null ? 0 : dispatcher.getToUpload();
-        int freeBuffers = dispatcher == null ? 0 : dispatcher.getFreeBufferCount();
         ChunkUploadMonitor.Snapshot uploadTiming = ChunkUploadMonitor.snapshot();
         boolean uploadCpuPressure = uploadTiming.samples() >= 5
                 && uploadTiming.emaMillis() >= 2.5;
-        boolean chunkPressure = compileQueue >= 48
-                || uploadQueue >= 8
-                || (compileQueue >= 16 && freeBuffers <= 1)
+        boolean chunkPressure = ChunkQueueMonitor.underSustainedPressure()
                 || uploadCpuPressure;
 
         if (lowFps) {
