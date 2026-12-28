@@ -1,5 +1,10 @@
 # KZ Mobile Booster
 
+<p align="center">
+  <img src="src/main/resources/assets/kz_mobile_booster/icon.png" alt="KZ Mobile Booster logo" width="220">
+</p>
+
+
 **KZ Mobile Booster** is an independent client-side performance project for Minecraft Java 1.21.11, with Android/PojavLauncher as a primary target.
 
 ## Design
