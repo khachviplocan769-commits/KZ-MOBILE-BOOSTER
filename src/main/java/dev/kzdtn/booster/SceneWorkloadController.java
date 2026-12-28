@@ -99,14 +99,17 @@ public final class SceneWorkloadController {
             // second spatial query for ItemEntity.
             var nearbyEntities = client.level.getEntitiesOfClass(
                     Entity.class, client.player.getBoundingBox().inflate(32.0));
+            // Keep total nearby entity density separate from living render
+            // targets: loot-pile culling must still work in areas with few mobs.
+            boolean denseEntityArea = nearbyEntities.size() >= 32;
             double lootScanRadiusSqr = 24.0 * 24.0;
             for (Entity entity : nearbyEntities) {
-                // Base scene pressure on other living render targets, not
-                // arrows, vehicles, item frames, or the local player itself.
+                // Base adaptive living-scene pressure on other living render
+                // targets, not arrows, vehicles, item frames, or the local player.
                 if (entity != client.player && entity instanceof LivingEntity) {
                     entityCount++;
                 }
-                if (BoosterConfig.smartDroppedItemCulling
+                if (denseEntityArea && BoosterConfig.smartDroppedItemCulling
                         && entity instanceof ItemEntity
                         && entity.distanceToSqr(client.player) <= lootScanRadiusSqr) {
                     droppedItemCount++;
