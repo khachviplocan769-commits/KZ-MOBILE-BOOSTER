@@ -14,6 +14,7 @@ public final class SceneWorkloadController {
     private static int tickCounter;
     private static String sceneSummary = "Scene: waiting for world";
     private static int lastEntityCount;
+    private static boolean crowdedSceneActive;
     private static int lastDroppedItemCount;
     private static double lastEntityPenalty;
     private static Boolean entityShadowsBeforeCrowd;
@@ -33,6 +34,7 @@ public final class SceneWorkloadController {
         tickCounter = 9;
         sceneSummary = "Scene: waiting for world";
         lastEntityCount = 0;
+        crowdedSceneActive = false;
         lastDroppedItemCount = 0;
         lastEntityPenalty = 0.0;
     }
@@ -65,6 +67,7 @@ public final class SceneWorkloadController {
             restoreEntityShadows(client);
             sceneSummary = "Scene: no world";
             lastEntityCount = 0;
+            crowdedSceneActive = false;
             lastDroppedItemCount = 0;
             lastEntityPenalty = 0.0;
             return;
@@ -110,7 +113,12 @@ public final class SceneWorkloadController {
                 }
             }
         }
-        boolean crowdedScene = entityCount >= 48;
+        // Hysteresis avoids repeatedly toggling expensive entity shadows
+        // when the nearby living-entity count fluctuates around one threshold.
+        crowdedSceneActive = crowdedSceneActive
+                ? entityCount >= 40
+                : entityCount >= 48;
+        boolean crowdedScene = crowdedSceneActive;
         updateEntityShadows(client, crowdedScene);
         boolean combatScene = targetingLivingEntity && entityCount >= 12;
 
