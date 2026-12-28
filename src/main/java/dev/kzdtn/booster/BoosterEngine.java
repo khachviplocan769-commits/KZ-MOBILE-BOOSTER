@@ -1,6 +1,7 @@
 package dev.kzdtn.booster;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.server.level.ParticleStatus;
 
 /**
@@ -48,7 +49,6 @@ public final class BoosterEngine {
         }
     }
 
-
     /**
      * Extreme can lower particle density, but the user's previous setting is
      * restored when leaving the profile or disabling the option.
@@ -92,6 +92,22 @@ public final class BoosterEngine {
         boolean memoryPressure = latest.heapPressure() >= 0.88
                 || latest.gcTimeDeltaMillis() >= 250L;
 
+        /*
+         * Chunk queues are sampled on the same low-frequency adaptive tick,
+         * never every rendered frame. A busy compile queue plus exhausted
+         * upload buffers is a stronger pressure signal than queue length alone.
+         * These conservative thresholds only tune entity distance; they do
+         * not alter chunk priority, render distance, or world visibility.
+         */
+        SectionRenderDispatcher dispatcher = client.levelRenderer == null
+                ? null : client.levelRenderer.getSectionRenderDispatcher();
+        int compileQueue = dispatcher == null ? 0 : dispatcher.getCompileQueueSize();
+        int uploadQueue = dispatcher == null ? 0 : dispatcher.getToUpload();
+        int freeBuffers = dispatcher == null ? 0 : dispatcher.getFreeBufferCount();
+        boolean chunkPressure = compileQueue >= 48
+                || uploadQueue >= 8
+                || (compileQueue >= 16 && freeBuffers <= 1);
+
         if (lowFps) {
             lowSamples++;
             highSamples = 0;
@@ -103,7 +119,7 @@ public final class BoosterEngine {
             highSamples = Math.max(0, highSamples - 1);
         }
 
-        if (memoryPressure) pressureSamples++;
+        if (memoryPressure || chunkPressure) pressureSamples++;
         else pressureSamples = Math.max(0, pressureSamples - 1);
 
         if (pressureSamples >= 2 || lowSamples >= 2) {
