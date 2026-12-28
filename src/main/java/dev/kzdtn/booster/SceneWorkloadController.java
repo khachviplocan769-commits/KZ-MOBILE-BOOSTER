@@ -25,7 +25,17 @@ public final class SceneWorkloadController {
 
     public static String diagnostics(Minecraft client) {
         if (client == null || client.options == null) return sceneSummary;
+        net.minecraft.client.renderer.chunk.SectionRenderDispatcher dispatcher =
+                client.levelRenderer == null ? null
+                        : client.levelRenderer.getSectionRenderDispatcher();
+        int compileQueue = dispatcher == null ? 0 : dispatcher.getCompileQueueSize();
+        int uploadQueue = dispatcher == null ? 0 : dispatcher.getToUpload();
+        int freeBuffers = dispatcher == null ? 0 : dispatcher.getFreeBufferCount();
+
         return sceneSummary
+                + " | Chunk queue " + compileQueue
+                + " | Upload queue " + uploadQueue
+                + " | Free buffers " + freeBuffers
                 + " | Entities " + lastEntityCount
                 + " | Drops " + lastDroppedItemCount
                 + " | RD " + client.options.renderDistance().get()
