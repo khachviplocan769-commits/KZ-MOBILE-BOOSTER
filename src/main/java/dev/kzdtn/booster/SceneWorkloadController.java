@@ -149,7 +149,9 @@ public final class SceneWorkloadController {
 
         // Render Distance belongs to the player. Scene optimization must never
         // rewrite it: doing so causes range changes and repeated chunk reloads.
-        double targetEntityScale = Math.max(0.20,
+        // Scene penalties may lower entity distance, but must respect the
+        // configured minimum for the active profile/adaptive controller.
+        double targetEntityScale = Math.max(BoosterEngine.entityDistanceFloor(),
                 BoosterEngine.targetEntityScale() - entityPenalty);
 
         double currentEntityScale = client.options.entityDistanceScaling().get();
