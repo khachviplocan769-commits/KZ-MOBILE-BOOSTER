@@ -23,6 +23,15 @@ public final class SceneWorkloadController {
         tickCounter = 9;
     }
 
+    /** Clears scene and dropped-item state when the active world changes. */
+    public static void resetWorld() {
+        tickCounter = 9;
+        sceneSummary = "Scene: waiting for world";
+        lastEntityCount = 0;
+        lastDroppedItemCount = 0;
+        lastEntityPenalty = 0.0;
+    }
+
     public static String diagnostics(Minecraft client) {
         if (client == null || client.options == null) return sceneSummary;
         net.minecraft.client.renderer.chunk.SectionRenderDispatcher dispatcher =
