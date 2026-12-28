@@ -12,6 +12,8 @@ public final class FramePacingMonitor {
     private static final double NANOS_TO_MILLIS = 1_000_000.0;
 
     private static final double[] FRAME_TIMES_MS = new double[WINDOW_SIZE];
+    // Reused scratch space: snapshots are requested by adaptive control and F6.
+    private static final double[] SORT_BUFFER = new double[WINDOW_SIZE];
     private static long lastFrameNanos;
     private static int sampleCount;
     private static int writeIndex;
@@ -56,11 +58,12 @@ public final class FramePacingMonitor {
     public static Snapshot snapshot() {
         if (sampleCount == 0) return new Snapshot(0, 0.0, 0.0);
 
-        double[] sorted = Arrays.copyOf(FRAME_TIMES_MS, sampleCount);
-        Arrays.sort(sorted);
+        // Avoid allocating a new array whenever adaptive control reads P95.
+        System.arraycopy(FRAME_TIMES_MS, 0, SORT_BUFFER, 0, sampleCount);
+        Arrays.sort(SORT_BUFFER, 0, sampleCount);
         int percentileIndex = Math.min(sampleCount - 1,
                 (int) Math.ceil(sampleCount * 0.95) - 1);
-        return new Snapshot(sampleCount, emaFrameTimeMs, sorted[percentileIndex]);
+        return new Snapshot(sampleCount, emaFrameTimeMs, SORT_BUFFER[percentileIndex]);
     }
 
     public static String summary() {
