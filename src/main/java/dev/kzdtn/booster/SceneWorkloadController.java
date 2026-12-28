@@ -172,6 +172,7 @@ public final class SceneWorkloadController {
     }
 
     private static void restoreEntityShadows(Minecraft client) {
+        entityShadowOverrideSuppressed = false;
         if (entityShadowsBeforeCrowd == null) return;
         if (client != null && client.options != null) {
             boolean current = client.options.entityShadows().get();
