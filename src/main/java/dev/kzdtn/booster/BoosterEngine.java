@@ -27,6 +27,14 @@ public final class BoosterEngine {
         return latest;
     }
 
+    /** Clear accumulated adaptive decisions without changing player options. */
+    public static void resetWorldHistory() {
+        lowSamples = 0;
+        highSamples = 0;
+        pressureSamples = 0;
+        latest = null;
+    }
+
     public static void apply(Minecraft client, boolean announce) {
         if (client == null || client.options == null) return;
 
