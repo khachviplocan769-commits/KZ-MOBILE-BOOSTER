@@ -42,6 +42,7 @@ public final class KZMobileBooster implements ClientModInitializer {
                 FramePacingMonitor.reset();
                 ChunkUploadMonitor.reset();
                 BoosterEngine.resetWorldHistory();
+                SceneWorkloadController.resetWorld();
             }
 
             while (cycleProfileKey.consumeClick()) {
