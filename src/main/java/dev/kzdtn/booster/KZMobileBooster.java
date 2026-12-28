@@ -64,6 +64,10 @@ public final class KZMobileBooster implements ClientModInitializer {
                         + " | " + SceneWorkloadController.diagnostics(client));
             }
 
+            if (++chunkQueueTicks >= 20) {
+                chunkQueueTicks = 0;
+                ChunkQueueMonitor.tick(client);
+            }
             if (++ticks >= 100) {
                 ticks = 0;
                 BoosterEngine.tickAdaptive(client);
